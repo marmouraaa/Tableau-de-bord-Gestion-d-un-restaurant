@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wakalni — Gestion du Restaurant</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+    <div>
+        <i class="fas fa-map-marker-alt"></i>
+        Avenue Hedi Nuira, Borj Louzir, Ariana 2073
+        &nbsp;|&nbsp;
+        <i class="fas fa-clock"></i> 11h – 23h
+        &nbsp;|&nbsp;
+        <i class="fas fa-phone"></i> +216 96 159 149
+    </div>
+    <div class="weather-widget" id="topWeather">
+        <i class="fas fa-cloud"></i>
+        <span>Chargement météo…</span>
+    </div>
+</div>
+
+<!-- HEADER -->
+<header>
+        <div>
+            <img src="./logo wakalni.png" alt="Wakalni Logo" style="height:62px;margin-bottom:4px;">
+        </div>
+    </div>
+    <nav>
+        <button class="active" data-page="dashboard" onclick="showPage('dashboard',this)">
+            <i class="fas fa-chart-line"></i><span>Tableau de Bord</span>
+        </button>
+        <button data-page="commandes" onclick="showPage('commandes',this)">
+            <i class="fas fa-receipt"></i><span>Commandes</span>
+        </button>
+        <button data-page="menu" onclick="showPage('menu',this)">
+            <i class="fas fa-book-open"></i><span>Menu</span>
+        </button>
+        <button data-page="stock" onclick="showPage('stock',this)">
+            <i class="fas fa-boxes"></i><span>Stock</span>
+        </button>
+        <button data-page="recettes" onclick="showPage('recettes',this)">
+            <i class="fas fa-lightbulb"></i><span>Recettes IA</span>
+        </button>
+        <button data-page="finances" onclick="showPage('finances',this)">
+            <i class="fas fa-coins"></i><span>Finances</span>
+        </button>
+    </nav>
+</header>
+
+<main>
+
+<!-- ===== PAGE: DASHBOARD ===== -->
+<div id="page-dashboard" class="page active fade-in">
+    <h2 class="page-title"><i class="fas fa-chart-line" style="font-size:22px;margin-right:8px;"></i>Tableau de Bord</h2>
+    <p class="page-subtitle">Vue d'ensemble du restaurant — <span id="dashDate"></span></p>
+
+    <div class="stats-grid" id="statsGrid">
+        <div class="stat-card">
+            <i class="fas fa-receipt icon"></i>
+            <label>Commandes Aujourd'hui</label>
+            <div class="value" id="stat-orders">—</div>
+            <div class="trend"><i class="fas fa-arrow-up"></i> +12% vs hier</div>
+        </div>
+        <div class="stat-card green">
+            <i class="fas fa-coins icon"></i>
+            <label>Chiffre d'Affaires</label>
+            <div class="value" id="stat-revenue">—</div>
+            <div class="trend"><i class="fas fa-arrow-up"></i> +8% vs hier</div>
+        </div>
+        <div class="stat-card blue">
+            <i class="fas fa-users icon"></i>
+            <label>Clients Servis</label>
+            <div class="value" id="stat-clients">—</div>
+            <div class="trend"><i class="fas fa-arrow-up"></i> +5 ce soir</div>
+        </div>
+        <div class="stat-card gold">
+            <i class="fas fa-star icon"></i>
+            <label>Note Moyenne</label>
+            <div class="value" id="stat-rating">—</div>
+            <div class="trend"><i class="fas fa-arrow-up"></i> Excellente</div>
+        </div>
+    </div>
+
+    <!-- Météo -->
+    <div class="dash-full">
+        <div id="weatherCard" class="weather-card">
+            <div class="spinner"></div>
+            <div>Chargement de la météo de Tunis…</div>
+        </div>
+    </div>
+
+    <div class="dash-two">
+        <!-- Dernières commandes -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-list-ul"></i> Dernières Commandes</div>
+            <table id="recentOrdersTable">
+                <thead>
+                    <tr><th>N°</th><th>Table</th><th>Plat</th><th>Montant</th><th>Statut</th></tr>
+                </thead>
+                <tbody id="recentOrdersBody"></tbody>
+            </table>
+        </div>
+
+        <!-- Alertes Stock -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-exclamation-triangle"></i> Alertes Stock</div>
+            <div id="stockAlerts"></div>
+        </div>
+    </div>
+
+    <!-- Citation / plat du jour via API -->
+    <div class="card" id="platDuJourCard">
+        <div class="card-title"><i class="fas fa-star"></i> Plat du Jour — Suggestion IA</div>
+        <div id="platDuJour" class="loading"><div class="spinner"></div> Chargement…</div>
+    </div>
+</div>
+
+<!-- ===== PAGE: COMMANDES ===== -->
+<div id="page-commandes" class="page fade-in">
+    <h2 class="page-title">Gestion des Commandes</h2>
+    <p class="page-subtitle">Cliquez sur une table pour passer une commande</p>
+
+    <div class="tables-grid" id="tablesGrid"></div>
+
+    <div class="order-layout" id="orderLayout" style="display:none;">
+        <!-- Menu -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-utensils"></i> Choisir les Plats</div>
+            <div class="cat-tabs" id="orderCatTabs"></div>
+            <div class="menu-items-grid" id="menuItemsGrid"></div>
+        </div>
+
+        <!-- Ticket -->
+        <div class="order-panel">
+            <div class="card-title"><i class="fas fa-receipt"></i> Ticket — Table <span id="selectedTableNum">—</span></div>
+            <div class="order-items-list" id="orderItemsList"></div>
+            <div class="order-total">
+                <div class="order-total-row"><span>Sous-total</span><span id="ot-sub">0.00 DT</span></div>
+                <div class="order-total-row"><span>TVA (18%)</span><span id="ot-tax">0.00 DT</span></div>
+                <div class="order-total-row grand"><span>Total</span><span id="ot-total">0.00 DT</span></div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;">
+                <button class="btn btn-primary" style="flex:1;" onclick="confirmOrder()"><i class="fas fa-check"></i> Confirmer</button>
+                <button class="btn btn-outline btn-sm" onclick="clearOrder()"><i class="fas fa-trash"></i></button>
+                <button class="btn btn-outline btn-sm" onclick="closeOrderPanel()"><i class="fas fa-times"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="section-sep"></div>
+
+    <div class="card">
+        <div class="card-title"><i class="fas fa-list"></i> Historique des Commandes
+            <button class="btn btn-outline btn-sm" style="margin-left:auto;" onclick="exportOrdersCSV()"><i class="fas fa-download"></i> Export CSV</button>
+        </div>
+        <div class="toolbar">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="orderSearch" placeholder="Rechercher commande…" oninput="filterOrders()">
+            </div>
+            <select id="orderStatusFilter" onchange="filterOrders()" style="padding:8px 12px;font-size:14px;">
+                <option value="">Tous les statuts</option>
+                <option value="En attente">En attente</option>
+                <option value="En préparation">En préparation</option>
+                <option value="Servi">Servi</option>
+                <option value="Payé">Payé</option>
+            </select>
+        </div>
+        <table>
+            <thead>
+                <tr><th>#</th><th>Table</th><th>Plats</th><th>Total</th><th>Statut</th><th>Heure</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="ordersHistoryBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ===== PAGE: MENU ===== -->
+<div id="page-menu" class="page fade-in">
+    <h2 class="page-title">Gestion du Menu</h2>
+    <p class="page-subtitle">Ajoutez, modifiez ou supprimez des plats</p>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div class="toolbar" style="margin-bottom:0;">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="menuSearch" placeholder="Rechercher plat…" oninput="filterMenu()">
+            </div>
+            <select id="menuCatFilter" onchange="filterMenu()" style="padding:8px 12px;font-size:14px;">
+                <option value="">Toutes catégories</option>
+                <option value="Petit-déjeuner">Petit-déjeuner</option>
+                <option value="Entrées">Entrées</option>
+                <option value="Boissons">Boissons</option>
+                <option value="Desserts">Desserts</option>
+            </select>
+        </div>
+        <button class="btn btn-primary" onclick="openMenuModal()"><i class="fas fa-plus"></i> Ajouter Plat</button>
+    </div>
+
+    <div class="card">
+        <table>
+            <thead>
+                <tr><th>Plat</th><th>Catégorie</th><th>Prix</th><th>Disponible</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="menuTableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ===== PAGE: STOCK ===== -->
+<div id="page-stock" class="page fade-in">
+    <h2 class="page-title">Gestion du Stock</h2>
+    <p class="page-subtitle">Suivez vos ingrédients et évitez les ruptures</p>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div class="toolbar" style="margin-bottom:0;">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="stockSearch" placeholder="Rechercher ingrédient…" oninput="filterStock()">
+            </div>
+        </div>
+        <button class="btn btn-primary" onclick="openStockModal()"><i class="fas fa-plus"></i> Ajouter Ingrédient</button>
+    </div>
+
+    <div class="card">
+        <table>
+            <thead>
+                <tr><th>Ingrédient</th><th>Quantité</th><th>Unité</th><th>Seuil Min.</th><th>Niveau</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="stockTableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ===== PAGE: RECETTES IA ===== -->
+<div id="page-recettes" class="page fade-in">
+    <h2 class="page-title">Recettes & Suggestions IA</h2>
+    <p class="page-subtitle">Obtenez des suggestions basées sur votre stock et les tendances</p>
+
+    <div class="dash-two">
+        <!-- Suggestions API -->
+        <div class="card">
+            <div class="card-title"><i class="fas fa-robot"></i> Plats Suggérés (API REST)</div>
+            <div class="recipe-grid" id="recipeSuggestions">
+                <div class="loading"><div class="spinner"></div> Chargement…</div>
+            </div>
+        </div>
+
+        <!-- Chat IA -->
+        <div>
+            <div class="card-title" style="margin-bottom:12px;"><i class="fas fa-comments"></i> Assistant IA Wakalni</div>
+            <div class="chat-box">
+                <div class="chat-header"><i class="fas fa-robot"></i> Chef IA — À votre service</div>
+                <div class="chat-messages" id="chatMessages"></div>
+                <div class="chat-input-row">
+                    <input type="text" id="chatInput" placeholder="Demandez une recette, un conseil…" onkeydown="if(event.key==='Enter')sendChat()">
+                    <button class="btn btn-primary btn-sm" onclick="sendChat()"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== PAGE: FINANCES ===== -->
+<div id="page-finances" class="page fade-in">
+    <h2 class="page-title">Finances & Rapports</h2>
+    <p class="page-subtitle">Analyse des revenus et dépenses</p>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <i class="fas fa-arrow-up icon"></i>
+            <label>Revenus ce mois</label>
+            <div class="value" id="fin-rev">—</div>
+            <div class="trend"><i class="fas fa-arrow-up"></i> +15% vs mois dernier</div>
+        </div>
+        <div class="stat-card green">
+            <i class="fas fa-arrow-down icon"></i>
+            <label>Dépenses ce mois</label>
+            <div class="value" id="fin-dep">—</div>
+            <div class="trend down"><i class="fas fa-arrow-down"></i> -3% optimisé</div>
+        </div>
+        <div class="stat-card blue">
+            <i class="fas fa-chart-pie icon"></i>
+            <label>Bénéfice Net</label>
+            <div class="value" id="fin-profit">—</div>
+            <div class="trend"><i class="fas fa-arrow-up"></i> Marge 38%</div>
+        </div>
+        <div class="stat-card gold">
+            <i class="fas fa-shopping-cart icon"></i>
+            <label>Panier Moyen</label>
+            <div class="value" id="fin-basket">—</div>
+            <div class="trend"><i class="fas fa-arrow-up"></i> +2 DT / client</div>
+        </div>
+    </div>
+
+    <div class="dash-two">
+        <div class="card">
+            <div class="card-title"><i class="fas fa-chart-bar"></i> Revenus par Catégorie</div>
+            <div class="progress-list" id="revenueByCategory"></div>
+        </div>
+        <div class="card">
+            <div class="card-title"><i class="fas fa-trophy"></i> Top 5 Plats Vendus</div>
+            <div id="topDishes"></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-title"><i class="fas fa-file-export"></i> Exporter le Rapport
+            <button class="btn btn-primary btn-sm" style="margin-left:auto;" onclick="exportReport()">
+                <i class="fas fa-download"></i> Télécharger JSON
+            </button>
+        </div>
+        <p style="color:var(--text3);font-size:14px;">Le rapport inclut toutes les commandes, les données financières et les statistiques de stock pour la période sélectionnée.</p>
+        <div style="display:flex;gap:10px;margin-top:14px;">
+            <input type="date" id="repFrom" style="width:160px;">
+            <input type="date" id="repTo" style="width:160px;">
+            <button class="btn btn-outline" onclick="filterByDate()"><i class="fas fa-filter"></i> Filtrer</button>
+        </div>
+    </div>
+</div>
+
+</main>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- MODAL PLAT -->
+<div class="modal-backdrop" id="menuModal">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title" id="menuModalTitle">Ajouter un Plat</div>
+            <button class="modal-close" onclick="closeModal('menuModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="form-grid">
+            <input type="hidden" id="menuEditId">
+            <div class="form-group">
+                <label class="form-label">Nom du plat *</label>
+                <input type="text" id="menuName" placeholder="Ex: Couscous Royal">
+                <span class="error-msg" id="menuNameErr">Ce champ est requis.</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Catégorie *</label>
+                <select id="menuCat">
+                    <option value="">Choisir…</option>
+                    <option>Petit-déjeuner</option>
+                    <option>Entrées</option>
+                    <option>Boissons</option>
+                    <option>Desserts</option>
+                </select>
+                <span class="error-msg" id="menuCatErr">Veuillez choisir une catégorie.</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Prix (DT) *</label>
+                <input type="number" id="menuPrice" placeholder="0.00" min="0" step="0.5">
+                <span class="error-msg" id="menuPriceErr">Prix valide requis (> 0).</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Disponible</label>
+                <select id="menuAvail">
+                    <option value="1">Oui</option>
+                    <option value="0">Non</option>
+                </select>
+            </div>
+            <div class="form-group full">
+                <label class="form-label">Description</label>
+                <textarea id="menuDesc" rows="3" placeholder="Description du plat…"></textarea>
+            </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+            <button class="btn btn-outline" onclick="closeModal('menuModal')">Annuler</button>
+            <button class="btn btn-primary" onclick="saveMenuItem()"><i class="fas fa-save"></i> Enregistrer</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL STOCK -->
+<div class="modal-backdrop" id="stockModal">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title">Ajouter / Modifier Stock</div>
+            <button class="modal-close" onclick="closeModal('stockModal')"><i class="fas fa-times"></i></button>
+        </div>
+        <div class="form-grid">
+            <input type="hidden" id="stockEditId">
+            <div class="form-group">
+                <label class="form-label">Ingrédient *</label>
+                <input type="text" id="stockName" placeholder="Ex: Tomates">
+                <span class="error-msg" id="stockNameErr">Ce champ est requis.</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Quantité *</label>
+                <input type="number" id="stockQty" placeholder="0" min="0">
+                <span class="error-msg" id="stockQtyErr">Quantité valide requise.</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Unité</label>
+                <select id="stockUnit">
+                    <option>kg</option><option>g</option><option>L</option><option>unité</option><option>boîte</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Seuil Minimum</label>
+                <input type="number" id="stockMin" placeholder="0" min="0">
+            </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+            <button class="btn btn-outline" onclick="closeModal('stockModal')">Annuler</button>
+            <button class="btn btn-primary" onclick="saveStockItem()"><i class="fas fa-save"></i> Enregistrer</button>
+        </div>
+    </div>
+</div>
+
+<script src="./script.js"></script>
+</body>
+</html>
